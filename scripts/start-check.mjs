@@ -7,7 +7,9 @@ import fs from "node:fs";
 import { chromium } from "@playwright/test";
 
 const PORT = 5207;
-const BASE = `http://127.0.0.1:${PORT}`;
+// --base https://propmyganda.com checks the live site instead (the backend is still faked in the browser).
+const baseAt = process.argv.indexOf("--base");
+const BASE = baseAt > 0 ? process.argv[baseAt + 1].replace(/\/$/, "") : `http://127.0.0.1:${PORT}`;
 const shotsAt = process.argv.indexOf("--shots");
 const SHOTS = shotsAt > 0 ? process.argv[shotsAt + 1] : null;
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
@@ -84,8 +86,8 @@ const shot = async (page, name) => { if (SHOTS) { await page.waitForTimeout(500)
 const desk = (w) => w >= 960;
 
 // ── The runs ─────────────────────────────────────────────────────────────
-const server = spawn("npx", ["vite", "preview", "--port", String(PORT), "--strictPort", "--host", "127.0.0.1"], { stdio: "ignore" });
-await new Promise((r) => setTimeout(r, 2500));
+const server = baseAt > 0 ? null : spawn("npx", ["vite", "preview", "--port", String(PORT), "--strictPort", "--host", "127.0.0.1"], { stdio: "ignore" });
+if (server) await new Promise((r) => setTimeout(r, 2500));
 const browser = await chromium.launch({ channel: "chrome" });
 try {
   for (const [w, h] of [[1440, 900], [1920, 970], [390, 844], [320, 568]]) {
@@ -103,6 +105,7 @@ try {
       await page.click("#go");
       await page.waitForSelector(".pmg-start.is-flow #artist_name");
       ok((await title(page)) === "Claim your session.", `${key}: claim headline`);
+      ok(!(await page.$eval(".pmg-start", (e) => /prototype|nothing here is sent/i.test(e.innerText))), `${key}: prototype wording shows on the live funnel`);
       await layout(page, `${key} claim`); await shot(page, `${key}-1-claim`);
       await page.click("button[type=submit]");
       ok((await page.$$eval(".fe", (e) => e.filter((x) => x.textContent).length)) === 3, `${key}: empty claim shows the three errors`);
@@ -227,7 +230,7 @@ try {
   }
 } finally {
   await browser.close();
-  server.kill();
+  server?.kill();
 }
 console.log(`\n${pass} passed, ${fails.length} failed`);
 process.exit(fails.length ? 1 : 0);
