@@ -39,6 +39,18 @@ function moneyLine(o: OrderRow, paidStatus: string): string {
   return `${formatUsd(o.total_cents)}${o.payment_plan === "deposit" ? ` (deposit ${formatUsd(o.due_now_cents)} paid, balance due before posting)` : ` (${paidStatus})`}`;
 }
 
+/** A release date picked after the hold (the /start booked page): put the post on PMG's calendar, as fulfil() does at payment. */
+export async function scheduleLatePost(supabase: SupabaseClient, order: OrderRow): Promise<Record<string, unknown>> {
+  const row = order as unknown as { google_post_event_id?: string | null; paid_at?: string | null };
+  if (!order.post_at || row.google_post_event_id || !row.paid_at) return {};
+  const { data: settings } = await supabase.from("crm_settings").select("value").eq("key", "gcal").maybeSingle();
+  const calendarId: string = (settings?.value as { calendar_id?: string })?.calendar_id || "primary";
+  const tier = getTier(order.tier);
+  const base = [[order.catalogue_no, tier?.name ?? order.tier].filter(Boolean).join(" · "), `Email: ${order.email}`].join("\n");
+  const id = await calendarEvent(calendarId, `🚀 POST — ${order.artist_name}`, base, order.post_at, 1, order.email);
+  return id ? { google_post_event_id: id, status: "scheduled" } : {};
+}
+
 /** Runs every post-payment step independently and returns the patch for the row plus any errors. */
 export async function fulfil(supabase: SupabaseClient, order: OrderRow, paidStatus: string): Promise<{ patch: Record<string, unknown>; errors: string[] }> {
   const errors: string[] = [];

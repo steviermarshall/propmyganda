@@ -7,7 +7,7 @@ const PDF_RANGES: Record<string, [number, number]> = {
   release: [2500, 3500], clips: [75, 900], interview: [750, 1500], live: [600, 900], photo: [600, 2000],
   visual: [250, 900], performance: [2500, 5000], concept: [7500, 15000], cover: [150, 600], brand: [400, 900],
   poster: [50, 300], merch: [250, 1000], store: [300, 500], web: [150, 1500], ads: [300, 500], pitching: [250, 500],
-  pr: [1000, 2500], mix: [250, 2000],
+  pr: [1000, 2500],
 };
 
 describe("add-ons catalog", () => {

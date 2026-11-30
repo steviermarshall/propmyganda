@@ -17,7 +17,7 @@
 // IG_ACCESS_TOKEN + IG_BUSINESS_ID, plus LOVABLE_API_KEY + GOOGLE_CALENDAR_API_KEY (already set for the CRM).
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { GCAL_BASE, gcalHeaders } from "../_shared/gcal.ts";
-import { fulfil } from "../_shared/fulfil.ts";
+import { fulfil, scheduleLatePost } from "../_shared/fulfil.ts";
 import { igLookup } from "../_shared/igLookup.ts";
 import { priceCart } from "../_shared/addons.ts";
 import { AGREEMENT_TEXT, AGREEMENT_VERSION, normalizeIpi, sha256Hex, validateSplits } from "../_shared/agreement.ts";
@@ -140,7 +140,7 @@ async function calendarBusy(fromISO: string, toISO: string): Promise<Busy[]> {
 }
 
 /** Bump with every change so a GET on the function shows which build is live (Lovable only redeploys functions it notices changed). */
-const FUNCTION_VERSION = "2026-11-18.1";
+const FUNCTION_VERSION = "2026-11-30.1";
 const ACTIONS = ["tiers", "agreement", "track", "invite-check", "create", "update", "ig-lookup", "upload-url", "upload-done", "availability", "checkout", "balance-link", "addons-checkout", "confirm", "status"];
 
 Deno.serve(async (req) => {
@@ -235,6 +235,8 @@ Deno.serve(async (req) => {
       }).select("id").single();
       if (error) throw error;
       const back = order ? `order=${order.id}&token=${order.client_token}&` : "";
+      // The /start funnel's booked page takes the add-on checkout back to itself (/start/done).
+      const toDone = !!order && body.returnTo === "done";
       const methods = ["card", ...(cart.totalCents >= 5_000 && cart.totalCents <= 3_000_000 ? ["affirm"] : [])];
       const res = await fetch("https://api.stripe.com/v1/checkout/sessions", {
         method: "POST",
@@ -244,7 +246,8 @@ Deno.serve(async (req) => {
           line_items: cart.lines.map((l) => ({ quantity: 1, price_data: { currency: "usd", unit_amount: l.priceCents, product_data: { name: `${l.name} — ${l.label}`, description: l.detail } } })),
           metadata: { kind: "addon", addon_order_id: row.id, order_id: order?.id ?? "" },
           payment_intent_data: { description: `${name} · PMG add-ons`, metadata: { kind: "addon", addon_order_id: row.id } },
-          success_url: `${site}/start/addons?${back}paid=${row.id}`, cancel_url: `${site}/start/addons?${back}cancelled=1`,
+          success_url: toDone ? `${site}/start/done?${back}addons=paid` : `${site}/start/addons?${back}paid=${row.id}`,
+          cancel_url: toDone ? `${site}/start/done?${back.replace(/&$/, "")}` : `${site}/start/addons?${back}cancelled=1`,
         }),
       });
       const data = await res.json();
@@ -278,12 +281,20 @@ Deno.serve(async (req) => {
         Object.assign(patch, { ad_budget_cents: q.adBudgetCents, total_cents: q.totalCents, payment_plan: q.plan, due_now_cents: q.dueNowCents });
       }
       if (order.status !== "draft" && order.status !== "pending_payment") {
-        // After payment only the schedule can still move.
-        for (const k of Object.keys(patch)) if (k !== "post_at" && k !== "session_at") delete patch[k];
+        // After payment the schedule can still move, and the booked page can add the artist's extra details.
+        const AFTER_PAYMENT = new Set(["post_at", "session_at", "phone", "track_title", "tiktok_url", "youtube_url", "explicit", "notes", "updated_at"]);
+        for (const k of Object.keys(patch)) if (!AFTER_PAYMENT.has(k)) delete patch[k];
       }
       patch.updated_at = new Date().toISOString();
       const { data, error } = await supabase.from("onboarding_orders").update(patch).eq("id", order.id).select().single();
       if (error) throw error;
+      // A release date set on an order that's already held goes on the calendar now (fulfil() ran without one).
+      if (data?.paid_at && data.post_at && "post_at" in p) {
+        try {
+          const late = await scheduleLatePost(supabase, data as OrderRow);
+          if (Object.keys(late).length) await supabase.from("onboarding_orders").update(late).eq("id", order.id);
+        } catch (e) { console.error("late post calendar", e); }
+      }
       return json({ ok: true, order: data });
     }
 
