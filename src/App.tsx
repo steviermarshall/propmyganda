@@ -22,8 +22,7 @@ import ProductDetail from "./pages/ProductDetail";
 import Contact from "./pages/Contact";
 import Events from "./pages/Events";
 import Publication from "./pages/Publication";
-import Start from "./pages/Start";
-import StartDone from "./pages/StartDone";
+import StartFunnel from "./pages/StartFunnel";
 import StartBalance from "./pages/StartBalance";
 import StartPrep from "./pages/StartPrep";
 import StartAddOns from "./pages/StartAddOns";
@@ -68,6 +67,8 @@ const PublicLayout = ({ children }: { children: React.ReactNode }) => {
   const location = useLocation();
   // The booking flow keeps its own actions pinned to the bottom of the screen; the dock would sit on top of them.
   const hideSocialDock = location.pathname === "/propworld" || location.pathname === "/exclusive" || location.pathname.startsWith("/start");
+  // The booking funnel (/start, /start/done) is full-screen with its own top bar and Home link.
+  if (location.pathname === "/start" || location.pathname === "/start/done") return <>{children}</>;
   return (
     <>
       <Navbar />
@@ -150,8 +151,8 @@ const AppRoutes = () => {
           <Route path="/publication"        element={<Publication />} />
           <Route path="/publication/:slug"  element={<PublicationDetail />} />
           <Route path="/exclusive"          element={<Exclusive />} />
-          <Route path="/start"              element={<Start />} />
-          <Route path="/start/done"         element={<StartDone />} />
+          <Route path="/start"              element={<StartFunnel />} />
+          <Route path="/start/done"         element={<StartFunnel done />} />
           <Route path="/start/balance" element={<StartBalance />} />
           <Route path="/start/prep"         element={<StartPrep />} />
           <Route path="/start/addons"       element={<StartAddOns />} />

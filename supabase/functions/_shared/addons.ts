@@ -1,9 +1,11 @@
 // The add-ons menu: one page, each service with two or three sizes, priced in the open.
 // Sizes and prices sit inside the ranges in docs/PMG-Add-Ons.pdf ("What we charge"), in the same
-// order and groups. Offered only after a booking is complete; never inside the booking steps.
+// order and groups. On /start they can be picked from any step (the add-ons drawer); picks made before the
+// date is held wait on the order and are paid after it (the client, 2026-11-24). Audio (Mix and master) was
+// taken out on the client's word (2026-11-30).
 // Change a price here and the page, the checkout, the emails and the chat agent all follow.
 
-export type AddOnCategory = "Bundle" | "Content" | "Video" | "Design" | "Merch" | "Web" | "Ads" | "Audio";
+export type AddOnCategory = "Bundle" | "Content" | "Video" | "Design" | "Merch" | "Web" | "Ads";
 
 export interface AddOnOption { id: string; label: string; priceCents: number; detail: string }
 export interface AddOn {
@@ -13,7 +15,7 @@ export interface AddOn {
   featured?: boolean;
 }
 
-export const ADDON_CATEGORIES: AddOnCategory[] = ["Bundle", "Content", "Video", "Design", "Merch", "Web", "Ads", "Audio"];
+export const ADDON_CATEGORIES: AddOnCategory[] = ["Bundle", "Content", "Video", "Design", "Merch", "Web", "Ads"];
 
 export const ADDONS: AddOn[] = [
   {
@@ -157,15 +159,6 @@ export const ADDONS: AddOn[] = [
     line: "A press run for the release. Quoted to the outlets you want.",
     options: [
       { id: "from", label: "Starts at", priceCents: 100_000, detail: "Up to $2,500 for a full starter campaign" },
-    ],
-  },
-  {
-    id: "mix", category: "Audio", name: "Mix and master",
-    line: "Before the shoot, if the record is not finished.",
-    options: [
-      { id: "1", label: "1 song", priceCents: 32_500, detail: "Mixed and mastered" },
-      { id: "3", label: "3 songs", priceCents: 90_000, detail: "$300 a song" },
-      { id: "5", label: "5 songs", priceCents: 140_000, detail: "$280 a song" },
     ],
   },
 ];

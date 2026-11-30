@@ -8,7 +8,7 @@ import { balanceDue, dueFollowups, nyWhen, type FollowupKey, type FollowupOrder 
 import { formEncode } from "../_shared/onboarding.ts";
 import { getTier, formatUsd } from "../_shared/tiers.ts";
 
-const VERSION = "2026-11-13.2";
+const VERSION = "2026-11-30.1";
 const headers = { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" };
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers });
 
@@ -36,8 +36,11 @@ function body(o: Row, key: FollowupKey, site: string): { subject: string; text: 
   const sign = "\n\nReply to this email for anything.\n— PMG";
   switch (key) {
     case "recovery1":
+      // Invite plans (Invited, DSP Release) have nothing to pay: only the date is left.
+      if (getTier(o.tier)?.inviteOnly) return { subject: "Your shoot isn't booked yet", text: `Your PMG invite is saved. Only the date is left: ${resume}\n\nTimes go to whoever picks first.${sign}` };
       return { subject: `${o.artist_name} — your PMG date is not held yet`, text: `You started a ${tier} booking and stopped before the payment step. Nothing is held until it is paid, and dates go to whoever books first.\n\nPick up where you left off: ${resume}\n\nIf something in the flow stopped you, reply and say what. A person reads this.${sign}` };
     case "recovery2":
+      if (getTier(o.tier)?.inviteOnly) return { subject: "Your PMG date is still open", text: `Your invite is still saved, and only the date is left to pick: ${resume}\n\nIf none of the times work, reply with what does and a person will sort it.${sign}` };
       return { subject: `Still want the ${tier}? Your draft is here`, text: `Your PMG booking is still saved. Everything you filled in is there; only the date and the payment are left.\n\n${resume}\n\nIf the plan is not right, reply and say what you are trying to do and we will point you at the right one. If you are done with it, ignore this and the draft clears itself.${sign}` };
     case "shoot7":
       return { subject: `Shoot in one week · ${nyWhen(o.session_at!)}`, text: `${o.artist_name}, your shoot is ${nyWhen(o.session_at!)} at 81 Prospect Street, DUMBO. 30 minutes in the room.\n\nBefore then: upload the final master if you have not, know your hook cold, two outfits if you can, no fine stripes or small logos.\n\nParking at that hour is peak; the F to York Street is four minutes on foot. The full guide, with what is around the room: ${prep}\n\nNeed to move it? Reply now; after this week the slot is locked.${o.payment_plan === "deposit" && !o.balance_paid_at ? `\n\nBalance of ${formatUsd(o.total_cents - o.due_now_cents)}: charged to your card the day before the shoot, or pay it any time here: ${site}/start/balance?order=${o.id}&token=${o.client_token} · cash on the day is fine too, just reply and say so.` : ""}${sign}` };

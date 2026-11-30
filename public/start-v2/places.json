@@ -1,0 +1,116 @@
+[
+ {
+  "id": "pmg",
+  "name": "PMG",
+  "line": "81 Prospect St \u00b7 2nd floor",
+  "lat": 40.70056,
+  "lon": -73.98717,
+  "tier": 0,
+  "x": 154.4,
+  "z": 214.4
+ },
+ {
+  "id": "randolph",
+  "name": "The Randolph",
+  "line": "Games across the street",
+  "lat": 40.70052,
+  "lon": -73.98753,
+  "tier": 3,
+  "side": "left",
+  "x": 124.1,
+  "z": 218.9
+ },
+ {
+  "id": "washington",
+  "name": "Washington St",
+  "line": "The Manhattan Bridge shot",
+  "lat": 40.70335,
+  "lon": -73.98955,
+  "tier": 1,
+  "x": -46.4,
+  "z": -94.0
+ },
+ {
+  "id": "pebble",
+  "name": "Pebble Beach",
+  "line": "Skyline from the rocks",
+  "lat": 40.70438,
+  "lon": -73.99055,
+  "tier": 1,
+  "x": -130.8,
+  "z": -207.8
+ },
+ {
+  "id": "archway",
+  "name": "Dumbo Archway",
+  "line": "Under the bridge",
+  "lat": 40.7034,
+  "lon": -73.98745,
+  "tier": 2,
+  "x": 130.8,
+  "z": -99.5
+ },
+ {
+  "id": "pizza",
+  "name": "Front Street Pizza",
+  "line": "Where Spider-Man got his slice",
+  "lat": 40.70245,
+  "lon": -73.98943,
+  "tier": 3,
+  "x": -36.3,
+  "z": 5.5
+ },
+ {
+  "id": "peas",
+  "name": "Peas & Pickles",
+  "line": "Down the block",
+  "lat": 40.70262,
+  "lon": -73.98944,
+  "tier": 3,
+  "x": -37.1,
+  "z": -13.3
+ },
+ {
+  "id": "bkbridge",
+  "name": "Brooklyn Bridge",
+  "line": "",
+  "lat": 40.70622,
+  "lon": -73.99702,
+  "tier": 1,
+  "lift": 41,
+  "x": -676.8,
+  "z": -411.2
+ },
+ {
+  "id": "mbridge",
+  "name": "Manhattan Bridge",
+  "line": "",
+  "lat": 40.7076,
+  "lon": -73.9908,
+  "tier": 1,
+  "lift": 41,
+  "x": -151.9,
+  "z": -563.8
+ },
+ {
+  "id": "pier35",
+  "name": "Pier 35",
+  "line": "Across the river",
+  "lat": 40.70959,
+  "lon": -73.98854,
+  "tier": 3,
+  "x": 38.8,
+  "z": -783.7
+ },
+ {
+  "id": "fortgreene",
+  "name": "Fort Greene Park",
+  "line": "Up the hill",
+  "lat": 40.69148,
+  "lon": -73.97562,
+  "tier": 3,
+  "edge": true,
+  "x": 1129.2,
+  "z": 1218.2
+ }
+]
