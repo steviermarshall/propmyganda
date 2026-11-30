@@ -137,7 +137,7 @@ function shell(view: View, body: string, cta = "") {
       <main class="col">${progress}${body}</main>
     </div>
     ${cta}
-    <p class="proto label">Prototype · nothing here is sent to PMG · <a href="?${code ? `invite=${esc(code)}&` : ""}mark=${mark}&theme=${theme}&reset=1">Start over</a></p>`;
+    <p class="proto label">Propmyganda · 81 Prospect St, DUMBO · <a href="${CONTACT_URL}">Questions? Message PMG</a></p>`;
 }
 
 function field(id: string, label: string, value: string, opts: { hint?: string; type?: string; mode?: string; auto?: string; ph?: string; optional?: boolean } = {}) {
