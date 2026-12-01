@@ -23,6 +23,7 @@ import Contact from "./pages/Contact";
 import Events from "./pages/Events";
 import Publication from "./pages/Publication";
 import StartFunnel from "./pages/StartFunnel";
+import StartContact from "./pages/StartContact";
 import StartBalance from "./pages/StartBalance";
 import StartPrep from "./pages/StartPrep";
 import PublicationDetail from "./pages/PublicationDetail";
@@ -154,6 +155,7 @@ const AppRoutes = () => {
           <Route path="/start/done"         element={<StartFunnel done />} />
           <Route path="/start/balance" element={<StartBalance />} />
           <Route path="/start/prep"         element={<StartPrep />} />
+          <Route path="/start/contact"      element={<StartContact />} />
           <Route path="/start/addons"       element={<StartFunnel shop />} />
           {/* Legacy bio-link typo — redirect so visitors don't 404 */}
           <Route path="/exlusive"           element={<Navigate to="/exclusive" replace />} />

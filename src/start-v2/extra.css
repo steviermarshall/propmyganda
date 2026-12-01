@@ -1,0 +1,16 @@
+/* Hand-written additions for the funnel's React pages (not generated). Scoped like start.css. */
+/* The live chat on /start/contact, in the Mercury look: hairlines, the accent for what you typed, the chrome send button. */
+.pmg-start.is-flow .chat section { border: 1px solid var(--hair); background: var(--bg-2); }
+.pmg-start.is-flow .chat section > div:first-child { border-color: var(--hair); font-family: var(--mono); color: var(--fg); }
+.pmg-start.is-flow .chat [role="log"] p { font-size: 15px; line-height: 1.5; }
+.pmg-start.is-flow .chat [role="log"] .flex.justify-end p { background: rgb(var(--accent-rgb) / 0.14); color: var(--fg); border: 1px solid rgb(var(--accent-rgb) / 0.6); }
+.pmg-start.is-flow .chat [role="log"] .flex.justify-start p { border-color: var(--hair); color: var(--fg); }
+.pmg-start.is-flow .chat form { border-color: var(--hair); }
+.pmg-start.is-flow .chat textarea { font-size: 15px; color: var(--fg); }
+.pmg-start.is-flow .chat button[type="submit"] { background: var(--accent-fill); color: var(--on-accent); font-family: var(--mono); min-height: 44px; }
+.pmg-start.is-flow .contact-form { display: grid; gap: 14px; }
+.pmg-start.is-flow .contact-meta { display: grid; gap: 4px; color: var(--fg-dim); font-size: 15px; }
+.pmg-start.is-flow .contact-meta a { color: var(--fg); }
+.pmg-start.is-flow .chat section > div:first-child button { font-family: var(--mono); font-size: 11px; letter-spacing: 0.14em; min-height: 32px; padding: 0; background: none; border: 0; color: var(--fg-dim); }
+.pmg-start.is-flow .chat section > div:first-child button:hover { color: var(--accent); }
+.pmg-start.is-flow .chat button[type="submit"]:disabled { background: var(--disabled); color: var(--on-disabled); }
