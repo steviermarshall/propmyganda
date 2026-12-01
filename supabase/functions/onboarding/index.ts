@@ -139,13 +139,61 @@ async function calendarBusy(fromISO: string, toISO: string): Promise<Busy[]> {
   }
 }
 
+/**
+ * GET ?health=1: what the booking flow sees right now, for checking a problem an artist reports ("no open
+ * times") without database or log access. Read-only, and it returns counts and time windows only: no names,
+ * emails, orders or event titles.
+ */
+async function health() {
+  const now = new Date();
+  const problems: string[] = [];
+  const calendar: Record<string, unknown> = { reachable: false };
+  let busy: Busy[] = [];
+  try {
+    const { data: settings } = await db().from("crm_settings").select("value").eq("key", "gcal").maybeSingle();
+    const calendarId: string = (settings?.value as { calendar_id?: string })?.calendar_id || "primary";
+    calendar.which = calendarId === "primary" ? "primary" : "a named calendar";
+    const res = await fetch(`${GCAL_BASE}/freeBusy`, {
+      method: "POST", headers: gcalHeaders(),
+      body: JSON.stringify({ timeMin: now.toISOString(), timeMax: new Date(now.getTime() + 22 * 86400_000).toISOString(), items: [{ id: calendarId }] }),
+      signal: AbortSignal.timeout(8000),
+    });
+    calendar.status = res.status;
+    if (res.ok) {
+      const data = await res.json();
+      busy = (data.calendars?.[calendarId]?.busy ?? []) as Busy[];
+      calendar.reachable = !(data.calendars?.[calendarId]?.errors?.length);
+    }
+  } catch (e) { calendar.error = e instanceof Error ? e.message : String(e); }
+  const len = (b: Busy) => new Date(b.end).getTime() - new Date(b.start).getTime();
+  const longest = busy.reduce<Busy | null>((m, b) => (!m || len(b) > len(m) ? b : m), null);
+  calendar.busyBlocks = busy.length;
+  if (longest) calendar.longestBusy = { start: longest.start, end: longest.end, days: Math.round(len(longest) / 864e5 * 10) / 10 };
+  const supabase = db();
+  const { data: taken } = await supabase.from("onboarding_orders").select("session_at").not("session_at", "is", null).gte("session_at", now.toISOString());
+  const takenBusy: Busy[] = (taken ?? []).map((r) => sessionBlock(r.session_at));
+  const { data: posts } = await supabase.from("onboarding_orders").select("post_at").not("post_at", "is", null).in("status", ["pending_payment", "paid", "deposit_paid", "scheduled"]);
+  const shoot = { open: sessionSlots(now, 21, [...busy, ...takenBusy]).length, openWithoutCalendar: sessionSlots(now, 21, takenBusy).length, windowDays: 21, bookedAhead: takenBusy.length };
+  const release = { open: postSlots(now, 45, (posts ?? []).map((r) => r.post_at)).length, windowDays: 45 };
+  if (!calendar.reachable) problems.push(`The Google Calendar can't be read (${calendar.status ?? calendar.error ?? "no answer"}), so shoot times are offered without checking it.`);
+  if (shoot.open === 0 && shoot.openWithoutCalendar > 0 && longest) problems.push(`The calendar blocks every shoot time in the next ${shoot.windowDays} days: one busy block runs ${longest.start} to ${longest.end}. Set that event to Free, or shorten it.`);
+  else if (shoot.open === 0) problems.push(`No shoot times in the next ${shoot.windowDays} days: every slot is taken by a booking.`);
+  if (release.open === 0) problems.push("No release times in the next 45 days.");
+  return { ok: problems.length === 0, function: "onboarding", version: FUNCTION_VERSION, at: now.toISOString(), problems, shoot, release, calendar };
+}
+
 /** Bump with every change so a GET on the function shows which build is live (Lovable only redeploys functions it notices changed). */
-const FUNCTION_VERSION = "2026-11-30.1";
+const FUNCTION_VERSION = "2026-11-30.2";
 const ACTIONS = ["tiers", "agreement", "track", "invite-check", "create", "update", "ig-lookup", "upload-url", "upload-done", "availability", "checkout", "balance-link", "addons-checkout", "confirm", "status"];
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
-  if (req.method === "GET") return json({ ok: true, function: "onboarding", version: FUNCTION_VERSION, actions: ACTIONS });
+  if (req.method === "GET") {
+    if (new URL(req.url).searchParams.get("health") === "1") {
+      try { return json(await health()); } catch (e) { return json({ ok: false, version: FUNCTION_VERSION, problems: [`Health check failed: ${e instanceof Error ? e.message : e}`] }, 500); }
+    }
+    return json({ ok: true, function: "onboarding", version: FUNCTION_VERSION, actions: ACTIONS });
+  }
   let body: Record<string, unknown> = {};
   try { body = (await req.json()) ?? {}; } catch { return bad("Invalid JSON"); }
   const action = str(body.action, 40);
