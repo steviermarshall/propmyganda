@@ -83,6 +83,16 @@ async function layout(page, key) {
   const r = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: innerWidth, nav: !!document.querySelector("nav:not(.pmg-start nav)") && !!document.querySelector("header:not(.pmg-start header)") }));
   ok(r.sw <= r.iw + 1, `${key}: page scrolls sideways (${r.sw} > ${r.iw})`);
 }
+// On a wide screen the Dumbo map holds the left side all the way down: scrolled to the bottom, it must reach the footer.
+async function mapCovers(page, key) {
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await page.waitForTimeout(400);
+  const r = await page.evaluate(() => {
+    const m = document.querySelector(".pmg-start .map")?.getBoundingClientRect(); const f = document.querySelector(".pmg-start .proto")?.getBoundingClientRect();
+    return m ? { bottom: m.bottom, edge: Math.min(f?.top ?? innerHeight, innerHeight) } : null;
+  });
+  ok(r && r.edge - r.bottom <= 2, `${key}: blank strip under the map when scrolled to the bottom (${JSON.stringify(r)})`);
+  await page.evaluate(() => window.scrollTo(0, 0));
+}
 const shot = async (page, name) => { if (SHOTS) { await page.waitForTimeout(500); await page.screenshot({ path: `${SHOTS}/${name}.png` }); } };
 const desk = (w) => w >= 960;
 
@@ -123,6 +133,7 @@ try {
       ok(page.url().includes("/start/done?order="), `${key}: booked page isn't on /start/done (${page.url()})`);
       ok(log.some((b) => b.action === "update" && b.patch?.session_at) && log.some((b) => b.action === "confirm"), `${key}: hold didn't set the shoot and confirm`);
       ok((await title(page)) === "Add to your session.", `${key}: booked headline`);
+      if (w >= 960) await mapCovers(page, `${key} booked`);
       await layout(page, `${key} booked`); await shot(page, `${key}-3-booked`);
       // Release date after booking goes to the order.
       await page.click("[data-open=release]");
@@ -230,6 +241,7 @@ try {
       ok((await title(page)) === "Everything we make.", `${key}: add-ons page headline`);
       ok(!(await page.$("[data-add=mix]")), `${key}: add-ons page still offers Audio`);
       await layout(page, `${key} add-ons page`); await shot(page, `${key}-9-addons-page`);
+      if (w >= 960) await mapCovers(page, `${key} add-ons page`);
       await page.click("[data-add=clips][data-size='4']");
       await page.click("#checkout");
       ok((await page.$$eval(".fe", (e) => e.filter((x) => x.textContent).length)) === 2, `${key}: add-ons checkout without name and email isn't stopped`);
@@ -249,6 +261,7 @@ try {
       ok((await page.$$eval(".pmg-start .addon", (a) => a.length)) === 5, `${key}: prep doesn't show its five blocks`);
       ok(!(await page.$("footer:not(.pmg-start footer)")), `${key}: PMG's site footer shows on prep`);
       await layout(page, `${key} prep`); await shot(page, `${key}-10-prep`);
+      if (w >= 960) await mapCovers(page, `${key} prep`);
       ok(!errors.length, `${key}: prep errors: ${errors.join(" | ")}`);
       await ctx.close();
     }
@@ -260,6 +273,27 @@ try {
       ok(!errors.length, `${key}: balance errors: ${errors.join(" | ")}`);
       await ctx.close();
     }
+  }
+
+  // Message PMG in the funnel's look; the funnel's links go there, and the message form still saves.
+  for (const [w, h] of [[1440, 900], [390, 844]]) {
+    const key = `${w}x${h}`;
+    const { ctx, page, errors } = await open(browser, w, h, "/start/contact");
+    const saved = [];
+    await page.route("**/rest/v1/contact_submissions**", (r) => { saved.push(JSON.parse(r.request().postData() || "{}")); r.fulfill({ status: 201, body: "" }); });
+    await page.route("**/rest/v1/newsletter_subscribers**", (r) => r.fulfill({ status: 201, body: "" }));
+    await page.waitForSelector(".pmg-start .h");
+    ok((await title(page)) === "Message PMG.", `${key}: contact headline`);
+    ok(!!(await page.$(".pmg-start .chat section[aria-label='Chat with PMG']")), `${key}: live chat missing on the contact page`);
+    ok(await page.$$eval(".pmg-start a", (a) => a.some((x) => x.getAttribute("href") === "/start/contact")), `${key}: the Questions link doesn't go to /start/contact`);
+    await layout(page, `${key} contact`);
+    if (w >= 960) await mapCovers(page, `${key} contact`);
+    await page.fill("#c-name", "Check Artist"); await page.fill("#c-email", "check@example.com"); await page.fill("#c-message", "Test message");
+    await page.click(".contact-form button[type=submit]");
+    await page.waitForSelector(".contact-form .note").catch(() => undefined);
+    ok(saved[0]?.email === "check@example.com" && saved[0]?.subject === "booking", `${key}: contact form didn't save ${JSON.stringify(saved[0])}`);
+    ok(!errors.length, `${key}: contact errors: ${errors.join(" | ")}`);
+    await ctx.close();
   }
 
   // The rest of the site is untouched: no .pmg-start styles or theme on another page.
