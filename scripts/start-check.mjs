@@ -46,7 +46,8 @@ function fakeBackend(page, log) {
       case "availability": return reply({ kind: body.kind, slots: slots(body.kind) });
       case "confirm": paid = true; return reply({ ok: true, errors: [] });
       case "checkout": paid = true; return reply({ url: `${BASE}/start/done?order=${order.id}&token=${order.token}`, dueNowCents: 0 });
-      case "addons-checkout": return reply({ url: `${BASE}/start/done?order=${order.id}&token=${order.token}&addons=paid`, totalCents: 0 });
+      case "addons-checkout": return reply({ url: body.returnTo === "done" ? `${BASE}/start/done?order=${order.id}&token=${order.token}&addons=paid` : `${BASE}/start/addons?paid=ao-1`, totalCents: 0 });
+      case "balance-link": return reply({ paid: true });
       case "upload-url": return reply({ path: `orders/${order.id}/x`, signedUrl: `${BASE}/fake-storage`, token: "up" });
       case "upload-done": return reply({ ok: true, uploads: [] });
       case "track": return reply({ ok: true });
@@ -216,6 +217,47 @@ try {
       await page.waitForSelector(".pmg-start .h");
       ok((await title(page)) === "This link's been used.", `${key}: dead link headline`);
       ok(!errors.length, `${key}: dead errors: ${errors.join(" | ")}`);
+      await ctx.close();
+    }
+  }
+
+  // The funnel's other pages, in the same look: all add-ons (anyone), prep, balance.
+  for (const [w, h] of [[1440, 900], [390, 844]]) {
+    const key = `${w}x${h}`;
+    {
+      const { ctx, page, errors, log } = await open(browser, w, h, "/start/addons");
+      await page.waitForSelector(".pmg-start.is-flow [data-add]");
+      ok((await title(page)) === "Everything we make.", `${key}: add-ons page headline`);
+      ok(!(await page.$("[data-add=mix]")), `${key}: add-ons page still offers Audio`);
+      await layout(page, `${key} add-ons page`); await shot(page, `${key}-9-addons-page`);
+      await page.click("[data-add=clips][data-size='4']");
+      await page.click("#checkout");
+      ok((await page.$$eval(".fe", (e) => e.filter((x) => x.textContent).length)) === 2, `${key}: add-ons checkout without name and email isn't stopped`);
+      await page.fill("#artist_name", "Shop Artist"); await page.fill("#email", "shop@example.com");
+      await page.click("#checkout");
+      await page.waitForSelector(".paid");
+      const ac = log.find((b) => b.action === "addons-checkout");
+      ok(ac?.name === "Shop Artist" && ac?.email === "shop@example.com" && ac?.items?.[0]?.id === "clips", `${key}: add-ons page checkout sent ${JSON.stringify(ac)}`);
+      ok((await page.$eval(".paid", (p) => p.textContent)).includes("Short-form clips"), `${key}: add-ons page paid line missing`);
+      ok(!errors.length, `${key}: add-ons page errors: ${errors.join(" | ")}`);
+      await ctx.close();
+    }
+    {
+      const { ctx, page, errors } = await open(browser, w, h, "/start/prep");
+      await page.waitForSelector(".pmg-start .h");
+      ok((await title(page)) === "Make it land.", `${key}: prep headline`);
+      ok((await page.$$eval(".pmg-start .addon", (a) => a.length)) === 5, `${key}: prep doesn't show its five blocks`);
+      ok(!(await page.$("footer:not(.pmg-start footer)")), `${key}: PMG's site footer shows on prep`);
+      await layout(page, `${key} prep`); await shot(page, `${key}-10-prep`);
+      ok(!errors.length, `${key}: prep errors: ${errors.join(" | ")}`);
+      await ctx.close();
+    }
+    {
+      const { ctx, page, errors } = await open(browser, w, h, "/start/balance?order=11111111-2222-3333-4444-555555555555&token=tok");
+      await page.waitForFunction(() => document.querySelector(".pmg-start .h")?.textContent === "Paid in full.", null, { timeout: 15000 }).catch(() => undefined);
+      ok((await title(page)) === "Paid in full.", `${key}: balance page headline`);
+      await layout(page, `${key} balance`); await shot(page, `${key}-11-balance`);
+      ok(!errors.length, `${key}: balance errors: ${errors.join(" | ")}`);
       await ctx.close();
     }
   }

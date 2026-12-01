@@ -70,6 +70,13 @@ export async function addonsCheckout(items: { id: string; option: string }[]): P
   location.href = r.url;
 }
 
+/** Add-ons on their own (/start/addons): for an order (?order&token) or for anyone with a name and email. Stripe comes back to /start/addons. */
+export async function shopCheckout(body: { orderId?: string; token?: string; name?: string; email?: string; items: { id: string; option: string }[] }): Promise<void> {
+  const r = await pmg.addonsCheckout(body);
+  if (!r.url) throw new Error(r.error || "Checkout isn't available right now.");
+  location.href = r.url;
+}
+
 /** The booked order, for the page Stripe returns to (/start/done?order&token). */
 export async function loadOrder(orderId?: string, token?: string): Promise<Order | null> {
   if (orderId && token) { session = { orderId, token, step: 6 }; saveSession(session); }

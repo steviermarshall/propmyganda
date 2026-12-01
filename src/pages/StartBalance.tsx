@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import SEO from "@/components/SEO";
 import { api } from "@/lib/onboarding";
-import { Note } from "@/components/start/ui";
+import { FunnelShell } from "@/start-v2/Shell";
 
-/** /start/balance?order=&token= — opens Stripe for the remaining amount on a deposit order. */
+/** /start/balance?order=&token= — opens Stripe for the remaining amount on a deposit order. In the /start funnel's Mercury look. */
 export default function StartBalance() {
   const [params] = useSearchParams();
   const [state, setState] = useState<"loading" | "paid" | "error">("loading");
@@ -18,20 +18,16 @@ export default function StartBalance() {
       setState("error"); setMsg(r.error ?? "Could not open the payment page.");
     }).catch((e) => { setState("error"); setMsg((e as Error).message); });
   }, [orderId, token]);
+  const booked = orderId && token ? `/start/done?order=${orderId}&token=${token}` : "/";
   return (
-    <main className="min-h-screen bg-ink font-sans text-bone">
+    <FunnelShell>
       <SEO title="Balance — PMG" description="Pay the balance on your PMG booking." path="/start/balance" />
-      <div className="mx-auto max-w-5xl px-6 pb-20 pt-28 md:px-10 md:pt-36">
-        <p className="text-[12px] font-bold uppercase tracking-[0.22em] text-ash">Propmyganda · Balance</p>
-        <h1 className="mt-5 font-poster text-[17vw] uppercase leading-[0.88] sm:text-[96px] md:text-[128px]">{state === "paid" ? "Paid in full." : state === "error" ? "Hold on." : "Opening Stripe…"}</h1>
-        <div aria-hidden="true" className="mt-6 h-2.5 w-40 bg-blood" />
-        <div className="mt-6 max-w-md">
-          {state === "loading" && <Note>Taking you to the payment page for the remaining amount.</Note>}
-          {state === "paid" && <Note>Nothing left to pay on this booking. See you at the shoot.</Note>}
-          {state === "error" && <Note>{msg} Reply to your confirmation email and we sort it, or bring cash on the day.</Note>}
-          <p className="mt-6"><Link to="/" className="inline-flex min-h-[52px] items-center border border-rule px-7 text-[14px] font-bold uppercase tracking-[0.12em] text-bone transition-colors hover:border-bone">Home</Link></p>
-        </div>
-      </div>
-    </main>
+      <p className="label">Propmyganda · Balance</p>
+      <h1 className="h">{state === "paid" ? "Paid in full." : state === "error" ? "Hold on." : "Opening Stripe…"}</h1>
+      {state === "loading" && <p className="lede">Taking you to the payment page for the remaining amount.</p>}
+      {state === "paid" && <p className="lede">Nothing left to pay on this booking. See you at the shoot.</p>}
+      {state === "error" && <p className="note">{msg} Reply to your confirmation email and we'll sort it, or bring cash on the day.</p>}
+      {state !== "loading" && <div className="row-btns"><a className="go" href={booked}>{orderId && token ? "Back to your booking" : "Home"} <span aria-hidden="true">→</span></a></div>}
+    </FunnelShell>
   );
 }
