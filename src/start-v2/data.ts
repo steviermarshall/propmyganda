@@ -45,7 +45,8 @@ export const monthly = (cents: number) => Math.ceil(cents / 12);
 export const PRO_OPTIONS = ["BMI", "ASCAP", "SESAC", "Other", "None"];
 
 export const PREP_URL = "/start/prep";
-export const CONTACT_URL = "/contact";
+// The funnel's own contact page (same chat and form as /contact, in the Mercury look).
+export const CONTACT_URL = "/start/contact";
 export const STUDIO = { address: "81 Prospect Street, DUMBO, Brooklyn", floor: "second floor", maps: "https://www.google.com/maps/search/?api=1&query=81+Prospect+St+Brooklyn+NY+11201", transit: "F to York Street, four minutes on foot" };
 
 export const usd = (cents: number) => (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: cents % 100 === 0 ? 0 : 2 });
