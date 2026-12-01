@@ -7,7 +7,7 @@ import { AD_PICKS, CONTACT_URL, OFFER, PREP_URL, PRO_OPTIONS, STUDIO, TIERS, mon
 import * as api from "./api";
 import { ADDONS, ADDON_CATEGORIES, fromLabel, type AddOn } from "@/lib/addons";
 
-type View = "plans" | "claim" | "sign" | "shoot" | "booked" | "dead";
+type View = "plans" | "claim" | "sign" | "shoot" | "booked" | "shop" | "dead";
 type PayPlan = "deposit" | "full";
 type Mark = "red" | "chrome";
 interface Who { artist_name: string; email: string; instagram: string }
@@ -35,6 +35,8 @@ export interface FlowOptions {
   checked?: Awaited<ReturnType<typeof api.inviteCheck>>;
   /** /start/done: the booked page for an order, after Stripe or a free hold. */
   done?: { orderId?: string; token?: string; addonsPaid?: boolean };
+  /** /start/addons: the whole add-on catalog on its own, with or without a booking (?order&token), and Stripe's return (?paid, ?cancelled). */
+  shop?: { orderId?: string; token?: string; paid?: boolean; cancelled?: boolean };
   /** /start?resume=ORDER&token=: a saved order (the recovery emails, a cancelled Stripe checkout), back at its shoot step. */
   resume?: { orderId: string; token: string };
 }
@@ -131,7 +133,7 @@ function shell(view: View, body: string, cta = "") {
   const st = steps(); const i = st.indexOf(view);
   const progress = i >= 0 ? `<div class="progress" aria-label="Step ${i + 1} of ${st.length}, ${stepName(view)}">${st.map((_, k) => `<i class="${k < i ? "done" : k === i ? "on" : ""}"></i>`).join("")}</div><p class="label">Step ${i + 1} of ${st.length} · ${stepName(view)}</p>` : "";
   return `
-    <header class="nav"><a class="word" href="https://propmyganda.com" aria-label="PMG home">PMG</a><span class="nav-r"><a class="home-link" href="https://propmyganda.com">Home</a>${view !== "booked" ? `<button type="button" class="addons-btn" id="open-addons">Add-ons <span class="n">${Object.keys(S.cart).length || ""}</span></button>` : ""}<a class="ask" href="${CONTACT_URL}">Questions?</a></span></header>
+    <header class="nav"><a class="word" href="https://propmyganda.com" aria-label="PMG home">PMG</a><span class="nav-r"><a class="home-link" href="https://propmyganda.com">Home</a>${view !== "booked" && view !== "shop" ? `<button type="button" class="addons-btn" id="open-addons">Add-ons <span class="n">${Object.keys(S.cart).length || ""}</span></button>` : ""}<a class="ask" href="${CONTACT_URL}">Questions?</a></span></header>
     <div class="grid ${view}">
       <aside class="map" aria-hidden="true"><img src="${stillSrc()}" alt="" decoding="async" /><span class="pin">81 Prospect St · DUMBO</span></aside>
       <main class="col">${progress}${body}</main>
@@ -628,6 +630,41 @@ async function booked() {
   draw();
 }
 
+// ── Add-ons on their own (/start/addons): the same catalog as the booked page, for an order or for anyone ──
+function shop() {
+  const d = opts.shop!;
+  const needWho = !d.orderId;
+  const draw = () => {
+    const total = cartTotal(); const count = Object.keys(S.cart).length;
+    const paidLine = S.paid.length ? `<p class="paid">Paid · ${S.paid.map((p) => { const a = addOn(p.id); const o = a?.options.find((x) => x.id === p.size); return a && o ? `${esc(a.name)} (${esc(o.label)})` : ""; }).filter(Boolean).join(", ")}. We'll be in touch by email.</p>` : "";
+    app.innerHTML = shell("shop", `
+      <p class="label">PMG add-ons</p>
+      <h1 class="h">Everything we make.</h1>
+      <p class="lede">Clips, covers, merch and the rest, each with its sizes and prices. Pick what you want and pay once.</p>
+      ${d.cancelled ? `<p class="note">Checkout cancelled. Your picks are still here.</p>` : ""}
+      ${paidLine}
+      ${catalogHTML()}
+      ${needWho && count ? `<form id="who" novalidate><p class="fl">Who it's for</p>
+        ${field("artist_name", "Artist name", S.who.artist_name, { auto: "nickname" })}
+        ${field("email", "Email", S.who.email, { hint: "Your receipt and the next steps come here.", type: "email", mode: "email", auto: "email" })}</form>` : ""}`,
+      count ? `<div class="cta"><p>${count} picked · ${usd(total)}</p><div class="row-btns"><button class="go" type="button" id="checkout">Checkout ${usd(total)}</button></div></div>` : "");
+    bindCatalog(app, draw);
+    if (needWho && count) bindInputs(S.who, (k) => whoRules[k as keyof Who]?.(S.who));
+    app.querySelector("#checkout")?.addEventListener("click", async (e) => {
+      if (needWho) {
+        const errs: Record<string, string> = {};
+        (["artist_name", "email"] as const).forEach((k) => { const m = whoRules[k](S.who); if (m) errs[k] = m; });
+        if (!showErrors(errs)) return;
+      }
+      const b = e.currentTarget as HTMLButtonElement; b.disabled = true; b.textContent = "Opening checkout…";
+      save(); api.track("addon_checkout", { total, shop: true });
+      try { await api.shopCheckout({ orderId: d.orderId, token: d.token, name: S.who.artist_name.trim() || undefined, email: S.who.email.trim() || undefined, items: Object.entries(S.cart).map(([id, option]) => ({ id, option })) }); }
+      catch (err) { b.disabled = false; b.textContent = `Checkout ${usd(total)}`; formError(app.querySelector(".cta") ?? app, (err as Error).message); }
+    });
+  };
+  draw();
+}
+
 // ── Dead link ───────────────────────────────────────────────────────────
 function dead(reason: api.DeadReason) {
   const t = { used: "This link's been used.", expired: "This link has expired.", invalid: "This link doesn't work." }[reason];
@@ -652,7 +689,7 @@ let enterTimer = 0;
 function render(view: View) {
   // The entrance plays once per step, not on every redraw inside a step (picking a time, ticking a box).
   app.dataset.enter = "1"; clearTimeout(enterTimer); enterTimer = window.setTimeout(() => delete app.dataset.enter, 700);
-  document.title = view === "booked" ? "Add-ons · PMG" : view === "sign" ? "Sign the release · PMG" : view === "shoot" ? "Pick your shoot · PMG" : view === "plans" ? "Pick a plan · PMG" : S.plan === "paid" ? "Your details · PMG" : "Claim your session · PMG";
+  document.title = view === "shop" ? "Add-ons · PMG" : view === "booked" ? "Add-ons · PMG" : view === "sign" ? "Sign the release · PMG" : view === "shoot" ? "Pick your shoot · PMG" : view === "plans" ? "Pick a plan · PMG" : S.plan === "paid" ? "Your details · PMG" : "Claim your session · PMG";
   api.track(`${view}_view`, { code, plan: S.plan, tier: S.plan === "paid" ? S.tier : S.inviteTier });
   setScene(STATION[S.plan][view] ?? "high");
   if (view === "plans") plans();
@@ -660,6 +697,7 @@ function render(view: View) {
   else if (view === "sign") sign();
   else if (view === "shoot") void shoot();
   else if (view === "booked") void booked();
+  else if (view === "shop") shop();
 }
 /** /start/done: the booked page for an order (back from Stripe, a reload, or the "you're in" email). */
 async function bootDone() {
@@ -710,6 +748,12 @@ async function bootResume() {
 }
 
 (async () => {
+  if (opts.shop) {
+    KEY = "pmg-shop"; S = load("paid");
+    // Back from Stripe: what was in the cart is paid.
+    if (opts.shop.paid && Object.keys(S.cart).length) { S.paid.push(...Object.entries(S.cart).map(([id, size]) => ({ id, size }))); S.cart = {}; }
+    save(); return go("shop", false);
+  }
   if (opts.done) return bootDone();
   if (opts.resume) return bootResume();
   // No code: the public paid link. A code: Invited or DSP Release, or the dead-link page.

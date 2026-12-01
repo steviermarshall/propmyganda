@@ -10,7 +10,7 @@ import { inviteCheck } from "@/start-v2/api";
  * The public link opens on Pick a plan. /start/done is the booked page Stripe and the emails come back to.
  * The funnel draws itself into this element (src/start-v2); its styles are scoped under .pmg-start.
  */
-export default function StartFunnel({ done = false }: { done?: boolean }) {
+export default function StartFunnel({ done = false, shop = false }: { done?: boolean; shop?: boolean }) {
   const host = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -25,11 +25,12 @@ export default function StartFunnel({ done = false }: { done?: boolean }) {
       el.innerHTML = "";
       const app = document.createElement("div");
       app.id = "app"; app.className = "flow";
-      app.innerHTML = `<p class="loading label" role="status">${done ? "Loading your booking…" : "Checking your invite…"}</p>`;
+      app.innerHTML = `<p class="loading label" role="status">${done ? "Loading your booking…" : shop ? "Loading the add-ons…" : "Checking your invite…"}</p>`;
       el.appendChild(app);
       stop = mountFlow(el, app, {
         checked,
         resume,
+        shop: shop ? { orderId: params.get("order") ?? undefined, token: params.get("token") ?? undefined, paid: params.has("paid"), cancelled: params.has("cancelled") } : undefined,
         done: done ? { orderId: params.get("order") ?? undefined, token: params.get("token") ?? undefined, addonsPaid: params.get("addons") === "paid" } : undefined,
       });
     };
@@ -37,7 +38,7 @@ export default function StartFunnel({ done = false }: { done?: boolean }) {
     // A cancelled Stripe checkout and the recovery emails come back with ?resume=ORDER&token=: the order's shoot step.
     const resume = params.get("resume") && params.get("token") ? { orderId: params.get("resume")!, token: params.get("token")! } : undefined;
 
-    if (done || resume || params.has("step")) flow(undefined, resume);
+    if (done || shop || resume || params.has("step")) flow(undefined, resume);
     else {
       const code = params.get("invite");
       const intro = (linkType: "comp" | "dsp" | "paid", checked?: Awaited<ReturnType<typeof inviteCheck>>) => {
@@ -56,7 +57,7 @@ export default function StartFunnel({ done = false }: { done?: boolean }) {
       else inviteCheck(code).then((r) => { if (cancelled) return; if (r.ok) intro(r.plan, r); else flow(r); }).catch(() => { if (!cancelled) flow(); });
     }
     return () => { cancelled = true; stop?.(); };
-  }, [done]);
+  }, [done, shop]);
 
   return <div ref={host} className="pmg-start" data-theme="mercury" />;
 }
