@@ -45,6 +45,7 @@ export default function StartFunnel({ done = false, shop = false }: { done?: boo
         el.className = "pmg-start is-intro";
         stop = mountIntro(el, {
           linkType,
+          name: checked?.ok ? checked.name : null,
           onGo: () => {
             const u = new URL(window.location.href); u.searchParams.set("step", linkType === "paid" ? "plans" : "claim");
             window.history.pushState({ view: u.searchParams.get("step") }, "", u);

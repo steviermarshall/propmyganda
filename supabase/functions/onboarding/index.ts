@@ -183,7 +183,7 @@ async function health() {
 }
 
 /** Bump with every change so a GET on the function shows which build is live (Lovable only redeploys functions it notices changed). */
-const FUNCTION_VERSION = "2026-11-30.2";
+const FUNCTION_VERSION = "2026-12-07.1";
 const ACTIONS = ["tiers", "agreement", "track", "invite-check", "create", "update", "ig-lookup", "upload-url", "upload-done", "availability", "checkout", "balance-link", "addons-checkout", "confirm", "status"];
 
 Deno.serve(async (req) => {

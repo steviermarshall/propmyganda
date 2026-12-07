@@ -757,13 +757,15 @@ async function bootResume() {
   if (opts.done) return bootDone();
   if (opts.resume) return bootResume();
   // No code: the public paid link. A code: Invited or DSP Release, or the dead-link page.
-  let plan: Plan = "paid"; let tier = "";
+  let plan: Plan = "paid"; let tier = ""; let inviteName: string | null = null;
   if (code) {
     const r: Awaited<ReturnType<typeof api.inviteCheck>> = opts.checked ?? await api.inviteCheck(code).catch(() => ({ ok: false as const, reason: "invalid" as const }));
     if (r.ok === false) return dead(r.reason);
-    plan = r.plan; tier = r.tier;
+    plan = r.plan; tier = r.tier; inviteName = r.name;
   }
   S = load(plan);
+  // The invite was made out to them, so their name is already in the Claim form (they can still change it).
+  if (code && inviteName && !S.who.artist_name) S.who.artist_name = inviteName;
   if (code) { S.inviteTier = tier; if (plan === "paid" && TIERS.some((t) => t.id === tier)) S.tier = tier; }
   const asked = (params.get("step") as View | null) ?? (S.held ? "booked" : plan === "paid" ? "plans" : "claim");
   go(asked, false);

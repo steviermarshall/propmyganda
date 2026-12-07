@@ -26,8 +26,9 @@ export async function sendEmail(to: string, subject: string, text: string, opts:
 
   if (transport === "gmail") {
     const user = gmailUser()!;
-    // Gmail keeps its own copy in Sent, so a bcc back to the sending address would only duplicate it.
-    const bcc = opts.bccTeam && notify && notify !== to && notify !== user ? [notify] : [];
+    // The team copy goes out even when the team inbox is the sending address: Gmail then shows the
+    // message in the Inbox as well as Sent, so a new booking is seen without anyone opening Sent.
+    const bcc = opts.bccTeam && notify && notify !== to ? [notify] : [];
     const fromName = (Deno.env.get("NOTIFY_FROM") ?? "PMG").replace(/<.*>/, "").trim() || "PMG";
     await sendSmtp({ from: user, fromName, to, bcc, replyTo, subject, text }, user, gmailPass()!);
     return true;

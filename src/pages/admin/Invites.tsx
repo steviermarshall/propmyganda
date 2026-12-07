@@ -19,6 +19,28 @@ function makeCode(): string {
   return Array.from(bytes, (b) => alphabet[b % alphabet.length]).join("");
 }
 
+// The artist's name goes in the link: /start?invite=ALBEE-AL-X7K2Q9WM. The backend reads at most 24
+// characters of the link and drops everything but letters and digits, so the name part is capped at 15
+// (with its hyphens) and the stored code is the same text without hyphens. The 8 random characters stay,
+// so a link can't be guessed from a name.
+const NAME_MAX = 15;
+function nameSlug(label: string | null): string {
+  const words = (label ?? "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim().split(" ").filter(Boolean);
+  let out = "";
+  for (const w of words) {
+    const next = out ? `${out}-${w}` : w;
+    if (next.length > NAME_MAX) { if (!out) out = w.slice(0, NAME_MAX); break; }
+    out = next;
+  }
+  return out;
+}
+const bare = (s: string) => s.replace(/-/g, "");
+/** The code as it reads in a link: the name, a hyphen, the random part. Older codes have no name in them. */
+function linkCode(code: string, label: string | null): string {
+  const slug = nameSlug(label);
+  return slug && code.startsWith(bare(slug)) && code.length > bare(slug).length ? `${slug}-${code.slice(bare(slug).length)}` : code;
+}
+
 export default function Invites() {
   const qc = useQueryClient();
   const [label, setLabel] = useState("");
@@ -38,12 +60,12 @@ export default function Invites() {
   const create = useMutation({
     mutationFn: async () => {
       const { data: auth } = await supabase.auth.getUser();
-      const row = { code: makeCode(), label: label.trim() || null, tier, max_uses: Math.max(1, uses), expires_at: days > 0 ? new Date(Date.now() + days * 86400_000).toISOString() : null, created_by: auth.user?.id ?? null };
+      const row = { code: bare(nameSlug(label)) + makeCode(), label: label.trim() || null, tier, max_uses: Math.max(1, uses), expires_at: days > 0 ? new Date(Date.now() + days * 86400_000).toISOString() : null, created_by: auth.user?.id ?? null };
       const { error } = await db.from("onboarding_invites").insert(row);
       if (error) throw new Error(error.message);
-      return row.code;
+      return row;
     },
-    onSuccess: (code) => { qc.invalidateQueries({ queryKey: ["onboarding-invites"] }); setLabel(""); copy(code); },
+    onSuccess: (row) => { qc.invalidateQueries({ queryKey: ["onboarding-invites"] }); setLabel(""); copy(row.code, row.label); },
     onError: (e: Error) => toast.error(e.message),
   });
 
@@ -56,8 +78,8 @@ export default function Invites() {
     onError: (e: Error) => toast.error(e.message),
   });
 
-  function copy(code: string) {
-    const link = `${SITE}/start?invite=${code}`;
+  function copy(code: string, label: string | null) {
+    const link = `${SITE}/start?invite=${linkCode(code, label)}`;
     navigator.clipboard?.writeText(link).then(() => toast.success("Link copied"), () => toast.message(link));
   }
 
@@ -82,7 +104,7 @@ export default function Invites() {
           </label>
           <label className="text-xs uppercase tracking-widest opacity-70">
             Who is it for
-            <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Artist name" className="mt-1 w-full border border-white/20 bg-black px-2 py-2 text-sm text-white" />
+            <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Artist name, as they'd want to read it" className="mt-1 w-full border border-white/20 bg-black px-2 py-2 text-sm text-white" />
           </label>
           <label className="text-xs uppercase tracking-widest opacity-70">
             Uses
@@ -107,12 +129,12 @@ export default function Invites() {
               const st = state(i);
               return (
                 <li key={i.code} className="flex flex-wrap items-center gap-3 border border-white/15 p-3">
-                  <span className="font-mono text-sm tracking-widest">{i.code}</span>
+                  <span className="font-mono text-sm tracking-widest">{linkCode(i.code, i.label)}</span>
                   <span className="text-[9px] uppercase tracking-widest px-1.5 py-0.5" style={{ background: st === "open" ? ACCENT : "rgba(255,255,255,0.15)", color: st === "open" ? "#000" : "#fff" }}>{st}</span>
                   <span className="text-[9px] uppercase tracking-widest border border-white/30 px-1.5 py-0.5">{i.tier === "dsp" ? "DSP" : i.tier === "test" ? "Test $2" : "Invited"}</span>
                   <span className="min-w-0 flex-1 truncate text-sm">{i.label ?? "—"}</span>
                   <span className="text-xs opacity-50">{i.used_count}/{i.max_uses} used{i.expires_at ? ` · until ${new Date(i.expires_at).toLocaleDateString()}` : ""}</span>
-                  <button type="button" onClick={() => copy(i.code)} className="border border-white/30 px-2.5 py-1 text-xs uppercase tracking-widest hover:border-white">Copy link</button>
+                  <button type="button" onClick={() => copy(i.code, i.label)} className="border border-white/30 px-2.5 py-1 text-xs uppercase tracking-widest hover:border-white">Copy link</button>
                   {st === "open" && <button type="button" onClick={() => revoke.mutate(i.code)} className="border border-red-500/40 px-2.5 py-1 text-xs uppercase tracking-widest text-red-400 hover:border-red-500">Revoke</button>}
                 </li>
               );

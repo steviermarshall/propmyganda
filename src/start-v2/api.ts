@@ -18,11 +18,11 @@ function reasonOf(text: string | undefined): DeadReason {
 }
 
 /** Which of the three routes a code opens: Invited (comp, or test), DSP Release, or a paid plan. */
-export async function inviteCheck(code: string): Promise<{ ok: true; plan: Plan; tier: string } | { ok: false; reason: DeadReason }> {
+export async function inviteCheck(code: string): Promise<{ ok: true; plan: Plan; tier: string; /** Who PMG made the invite out to, when the link was made for one artist. */ name: string | null } | { ok: false; reason: DeadReason }> {
   const r = await pmg.inviteCheck(code);
   if (!r.ok) return { ok: false, reason: reasonOf(r.reason) };
   const tier = r.tier ?? "comp";
-  return { ok: true, tier, plan: tier === "dsp" ? "dsp" : tier === "comp" || tier === "test" ? "comp" : "paid" };
+  return { ok: true, tier, name: (r.label ?? "").trim() || null, plan: tier === "dsp" ? "dsp" : tier === "comp" || tier === "test" ? "comp" : "paid" };
 }
 
 /** The order: made on Claim (Invited, paid) or on Sign (DSP Release, which needs the agreement up front). */
