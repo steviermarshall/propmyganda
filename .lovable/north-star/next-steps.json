@@ -1,0 +1,82 @@
+{
+  "version": 1,
+  "run_id": "01a27aa1-cb82-77ff-a375-442b6659a145",
+  "refreshed_at": "2026-12-15T16:58:48.858189354Z",
+  "nudged_at": "2026-12-15T16:23:07.21Z",
+  "period": "Dec 8 – Dec 15, 2026",
+  "window": {
+    "from": "2026-12-08",
+    "to": "2026-12-15",
+    "visits": 146
+  },
+  "reports": [],
+  "steps": [
+    {
+      "id": "home-booking-card-real-price",
+      "lane": "polish",
+      "title": "Show the real session price on the home page's booking card",
+      "status": "open",
+      "problem": "Artists on the home page can't see the real price of a session",
+      "cause": "The home page's \"Got a record?\" card says \"Cost: $0.00 (free)\", but Book a session opens plans from $550, so artists arrive expecting no charge.",
+      "kind": "change",
+      "target": {
+        "metric": "Artists who complete paid sign-up checkout each month",
+        "window_days": 30
+      },
+      "cta": "Show the real session price",
+      "change": "Swap \"Cost: $0.00 (free)\" on the card for sessions from $550, so artists know before they tap.",
+      "message": "On the home page, the \"Got a record?\" card says \"Cost: $0.00 (free)\" but \"Book a session\" opens the paid plans starting at $550. Please change the card's lines so they show the real price of a session (sessions from $550) instead of free. This is step home-booking-card-real-price in .lovable/north-star/next-steps.json.",
+      "context": "The card is the home page's open-call card; its link goes to the public sign-up, which opens on Pick a plan with paid tiers. 30 of 81 non-automated visits opened the home page this week; the home page recorded no taps, so no count shows how many tap Book a session. 65 of the week's 146 visits look automated (bursts of single-browser visits to news pages with no referrer, from China, Singapore and Mexico) and are left out of the counts below, leaving 81."
+    },
+    {
+      "id": "show-plans-button-right-away",
+      "lane": "drop-off",
+      "title": "Show the sign-up page's button before the map finishes loading",
+      "status": "open",
+      "why": "7 of 24 visits to the sign-up page tap \"See the plans\".",
+      "problem": "Few sign-up page visitors go on to the plans",
+      "cause": "The words and the \"See the plans\" button stay hidden until the 3D map of Dumbo finishes loading, so on a slow phone there is nothing to tap.",
+      "kind": "change",
+      "target": {
+        "metric": "Artists who complete paid sign-up checkout each month",
+        "window_days": 30
+      },
+      "cta": "Show the plans button now",
+      "change": "Show the headline and button as the page opens, with the map loading behind, so artists can go on.",
+      "message": "Only 7 of 24 visits to the sign-up page tap \"See the plans\". The headline and button stay invisible until the 3D Dumbo map has downloaded and drawn. Please show the text and the button right away and let the map load behind them. This is step show-plans-button-right-away in .lovable/north-star/next-steps.json.",
+      "journey_step": "Opened the sign-up page",
+      "context": "Counts from 2026-12-08 to 2026-12-15: 24 visits opened the sign-up page (19 direct, 5 from Instagram), 7 tapped its intro button, 3 typed in the details form, 1 sent it. The intro text and button fade in only once a ~700 KB map file has downloaded and the scene is drawn, then after a further delay. Phone page load p75 is about 3.8 s, 5 of 18 readings poor; no page has enough readings to be rated slow. 65 of the week's 146 visits look automated (bursts of single-browser visits to news pages with no referrer, from China, Singapore and Mexico) and are left out of the counts below, leaving 81."
+    },
+    {
+      "id": "paid-no-times-contact-option",
+      "lane": "polish",
+      "title": "Give paying artists a way on when no shoot times are open",
+      "status": "open",
+      "problem": "Paying artists can't ask for a shoot time when none are open",
+      "cause": "With no open times, the shoot screen says \"Reply to your invite email\", which artists on the public link never got, so they have no way on.",
+      "kind": "change",
+      "target": {
+        "metric": "Artists who complete paid sign-up checkout each month",
+        "window_days": 30
+      },
+      "cta": "Give a way on with no times",
+      "change": "Point the no-times note to the Message PMG page for public-link artists, so they can ask for a date.",
+      "message": "On the Pick your shoot screen, when no times are open the note says \"No open times right now. Reply to your invite email and we'll find one.\" Artists who came through the public paid link have no invite email. Please show them a way to message PMG for a date instead. This is step paid-no-times-contact-option in .lovable/north-star/next-steps.json.",
+      "context": "The public sign-up (no invite code) goes Pick a plan, Your details, Pick your shoot, then payment; the order is saved before the shoot screen. The site already has a Message PMG page under the sign-up. 65 of the week's 146 visits look automated (bursts of single-browser visits to news pages with no referrer, from China, Singapore and Mexico) and are left out of the counts below, leaving 81."
+    },
+    {
+      "id": "verify-site-in-google-search",
+      "lane": "reach",
+      "title": "Confirm the site with Google Search Console",
+      "status": "open",
+      "why": "12 of 81 visits came from Google.",
+      "problem": "Few artists reach the site from Google yet",
+      "cause": "The site has no confirmed owner in Google Search Console.",
+      "kind": "change",
+      "cta": "Confirm the site with Google",
+      "change": "Add the site in Google Search Console and send the page list, so searching artists find it.",
+      "message": "Only 12 of 81 visits came from Google. Please walk me through confirming my site in Google Search Console and sending Google the site's page list. This is step verify-site-in-google-search in .lovable/north-star/next-steps.json.",
+      "context": "Sources of the 81 non-automated visits: Google 12, Instagram 7, Facebook 8, the rest direct. The marketing plan lists confirming the site in Search Console and submitting the page list as a to-do; a page list is already generated. Follow the marketing skill. 65 of the week's 146 visits look automated (bursts of single-browser visits to news pages with no referrer, from China, Singapore and Mexico) and are left out of the counts below, leaving 81."
+    }
+  ]
+}
