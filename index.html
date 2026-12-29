@@ -2,10 +2,10 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <!-- propmyganda.com/signin: short address for the artist sign-in form (Google Apps Script).
-         Forwards here, before the site's code loads. If the form ever moves, change this one address. -->
+    <!-- propmyganda.com/signin: the artist sign-in form, a page of its own in public/artist-sign-in.html.
+         Forwards there before the site's code loads. That page puts /signin back in the address bar. -->
     <script>
-      window.PMG_SIGN_IN_FORM = "https://script.google.com/macros/s/AKfycbxZLB8F7gQ00VKom557T2V4Vbcjld_8bd-DTOP5KDQXRz0wuXPihlxKFkFlv8GvpgPIOg/exec";
+      window.PMG_SIGN_IN_FORM = "/artist-sign-in.html";
       if (/^\/sign-?in\/?$/i.test(location.pathname)) {
         document.documentElement.style.background = "#000";
         location.replace(window.PMG_SIGN_IN_FORM);
