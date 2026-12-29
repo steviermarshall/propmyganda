@@ -29,6 +29,7 @@ import StartPrep from "./pages/StartPrep";
 import PublicationDetail from "./pages/PublicationDetail";
 import Exclusive from "./pages/Exclusive";
 import NotFound from "./pages/NotFound";
+import SignInRedirect from "./pages/SignInRedirect";
 import lazyWithRetry from "@/lib/lazyWithRetry";
 
 // The classic home page: shown when a device cannot run the hub. Loaded only then, so its 3D
@@ -115,6 +116,10 @@ const AppRoutes = () => {
       </Routes>
     );
   }
+
+  // Short address for the artist sign-in form. index.html has already started forwarding by the time
+  // this shows, so it has no site menu or footer.
+  if (/^\/sign-?in\/?$/i.test(location.pathname)) return <SignInRedirect />;
 
   // Home is the hub: it has its own nav, menu and footer links, so it sits outside the public
   // layout. The classic home (with the layout) is its fallback.

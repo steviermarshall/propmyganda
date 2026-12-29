@@ -2,6 +2,15 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <!-- propmyganda.com/signin: short address for the artist sign-in form (Google Apps Script).
+         Forwards here, before the site's code loads. If the form ever moves, change this one address. -->
+    <script>
+      window.PMG_SIGN_IN_FORM = "https://script.google.com/macros/s/AKfycbxZLB8F7gQ00VKom557T2V4Vbcjld_8bd-DTOP5KDQXRz0wuXPihlxKFkFlv8GvpgPIOg/exec";
+      if (/^\/sign-?in\/?$/i.test(location.pathname)) {
+        document.documentElement.style.background = "#000";
+        location.replace(window.PMG_SIGN_IN_FORM);
+      }
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>PROPMYGANDA — Independent Music & Distribution</title>
     <meta name="description" content="Propmyganda is a Music Platform based in New York, NY.">
