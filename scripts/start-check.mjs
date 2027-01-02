@@ -36,7 +36,7 @@ function fakeBackend(page, log) {
     const reply = (o) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(o) });
     switch (body.action) {
       case "invite-check":
-        return reply(body.invite === "GOOD" ? { ok: true, tier: "comp", label: null } : body.invite === "DSP1" ? { ok: true, tier: "dsp", label: null } : { ok: false, reason: body.invite === "USED" ? "That invite has already been used" : "That invite link isn't valid" });
+        return reply(body.invite === "GOOD" ? { ok: true, tier: "comp", label: "Staff outreach · Link" } : body.invite === "DSP1" ? { ok: true, tier: "dsp", label: "Staff outreach · Link" } : { ok: false, reason: body.invite === "USED" ? "That invite has already been used" : "That invite link isn't valid" });
       case "create": made = body; return reply({ orderId: order.id, token: order.token, catalogueNo: "PMG-0042", quote: {} });
       case "update":
         if (body.patch?.session_at) sessionAt = body.patch.session_at;
@@ -110,11 +110,13 @@ try {
       const { ctx, page, errors, log } = await open(browser, w, h, "/start?invite=GOOD");
       await page.waitForSelector(".pmg-start.is-intro #go");
       ok((await page.$eval(".headline", (e) => e.textContent)).includes("You're invited."), `${key}: intro headline`);
+      ok(!(await page.$eval(".pmg-start", (e) => e.textContent)).includes("Staff outreach"), `${key}: the invite's label shows on the intro`);
       await page.waitForFunction(() => document.querySelector(".pmg-start")?.classList.contains("ready"), null, { timeout: 15000 }).catch(() => ok(false, `${key}: intro map never got ready`));
       ok(!(await page.$("body > div nav.navbar, footer")), `${key}: PMG's site header or footer shows over the funnel`);
       await layout(page, `${key} intro`); await shot(page, `${key}-0-intro`);
       await page.click("#go");
       await page.waitForSelector(".pmg-start.is-flow #artist_name");
+      ok((await page.inputValue("#artist_name")) === "", `${key}: artist name starts filled in`);
       ok((await title(page)) === "Claim your session.", `${key}: claim headline`);
       ok(!(await page.$eval(".pmg-start", (e) => /prototype|nothing here is sent/i.test(e.innerText))), `${key}: prototype wording shows on the live funnel`);
       await layout(page, `${key} claim`); await shot(page, `${key}-1-claim`);
@@ -161,8 +163,11 @@ try {
     // DSP Release: intro → Claim → Sign → shoot → booked. The order is made on Sign, with the agreement.
     if (w === 1440 || w === 390) {
       const { ctx, page, errors, log } = await open(browser, w, h, "/start?invite=DSP1");
-      await page.waitForSelector("#go"); await page.click("#go");
+      await page.waitForSelector("#go");
+      ok(!(await page.$eval(".pmg-start", (e) => e.textContent)).includes("Staff outreach"), `${key}: the invite's label shows on the DSP intro`);
+      await page.click("#go");
       await page.waitForSelector("#artist_name");
+      ok((await page.inputValue("#artist_name")) === "", `${key}: artist name starts filled in`);
       ok((await title(page)) === "Release with PMG.", `${key}: DSP claim headline`);
       await page.fill("#artist_name", "Dsp Artist"); await page.fill("#email", "dsp@example.com"); await page.fill("#instagram", "@dsp");
       await page.click("button[type=submit]");
@@ -194,6 +199,7 @@ try {
       await shot(page, `${key}-7-plans`);
       await page.click(desk(w) ? ".desk-only [data-next]" : ".cta [data-next]");
       await page.waitForSelector("#artist_name");
+      ok((await page.inputValue("#artist_name")) === "", `${key}: artist name starts filled in`);
       ok((await title(page)) === "Your details.", `${key}: paid details headline`);
       await page.fill("#artist_name", "Paid Artist"); await page.fill("#email", "paid@example.com"); await page.fill("#instagram", "@paid");
       await page.click("button[type=submit]");

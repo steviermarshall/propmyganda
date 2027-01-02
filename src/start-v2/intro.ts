@@ -29,7 +29,7 @@ const MARKUP = `
     <p class="loader label" id="loader" role="status">Drawing Dumbo <span id="pct">0</span>%</p>`;
 const ASSETS = "/start-v2/";
 
-export interface IntroOptions { linkType: "comp" | "dsp" | "paid"; onGo: () => void; /** The artist the invite was made out to: their name opens the headline in place of "PMG,". */ name?: string | null }
+export interface IntroOptions { linkType: "comp" | "dsp" | "paid"; onGo: () => void; }
 
 /** Draws the intro into root and returns a function that stops it and frees the GPU. */
 export function mountIntro(root: HTMLElement, opts: IntroOptions): () => void {
@@ -62,8 +62,8 @@ export function mountIntro(root: HTMLElement, opts: IntroOptions): () => void {
     }[linkType];
     root.querySelectorAll(".top .label")[1].textContent = COPY.tag;
     root.querySelector(".headline")!.innerHTML = `<span class="kicker label"></span>${COPY.head}`;
-    // An invite made out to one artist greets them by name. Set as text: the name is whatever staff typed.
-    root.querySelector(".headline .kicker")!.textContent = opts.name && linkType !== "paid" ? `${opts.name},` : COPY.kicker;
+    // Never the invite's label: that is PMG's own note about the link.
+    root.querySelector(".headline .kicker")!.textContent = COPY.kicker;
     root.querySelector(".copy .body")!.textContent = COPY.body;
     go.innerHTML = `${COPY.go} <span aria-hidden="true">→</span>`;
     if (linkType !== "comp") document.title = linkType === "dsp" ? "Release with PMG" : "PMG · Shot in DUMBO";
