@@ -764,8 +764,9 @@ async function bootResume() {
     plan = r.plan; tier = r.tier; inviteName = r.name;
   }
   S = load(plan);
-  // The invite was made out to them, so their name is already in the Claim form (they can still change it).
-  if (code && inviteName && !S.who.artist_name) S.who.artist_name = inviteName;
+  // Artists type their own name: the invite's label is PMG's note about the link, not always an artist name.
+  // Visits before this change saved the label as the name, so clear it from a form nobody has filled in.
+  if (inviteName && !S.draft && !S.who.email && !S.who.instagram && S.who.artist_name === inviteName) { S.who.artist_name = ""; save(); }
   if (code) { S.inviteTier = tier; if (plan === "paid" && TIERS.some((t) => t.id === tier)) S.tier = tier; }
   const asked = (params.get("step") as View | null) ?? (S.held ? "booked" : plan === "paid" ? "plans" : "claim");
   go(asked, false);
