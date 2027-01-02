@@ -110,6 +110,7 @@ try {
       const { ctx, page, errors, log } = await open(browser, w, h, "/start?invite=GOOD");
       await page.waitForSelector(".pmg-start.is-intro #go");
       ok((await page.$eval(".headline", (e) => e.textContent)).includes("You're invited."), `${key}: intro headline`);
+      ok(!(await page.$eval(".pmg-start", (e) => e.textContent)).includes("Staff outreach"), `${key}: the invite's label shows on the intro`);
       await page.waitForFunction(() => document.querySelector(".pmg-start")?.classList.contains("ready"), null, { timeout: 15000 }).catch(() => ok(false, `${key}: intro map never got ready`));
       ok(!(await page.$("body > div nav.navbar, footer")), `${key}: PMG's site header or footer shows over the funnel`);
       await layout(page, `${key} intro`); await shot(page, `${key}-0-intro`);
@@ -162,7 +163,9 @@ try {
     // DSP Release: intro → Claim → Sign → shoot → booked. The order is made on Sign, with the agreement.
     if (w === 1440 || w === 390) {
       const { ctx, page, errors, log } = await open(browser, w, h, "/start?invite=DSP1");
-      await page.waitForSelector("#go"); await page.click("#go");
+      await page.waitForSelector("#go");
+      ok(!(await page.$eval(".pmg-start", (e) => e.textContent)).includes("Staff outreach"), `${key}: the invite's label shows on the DSP intro`);
+      await page.click("#go");
       await page.waitForSelector("#artist_name");
       ok((await page.inputValue("#artist_name")) === "", `${key}: artist name starts filled in`);
       ok((await title(page)) === "Release with PMG.", `${key}: DSP claim headline`);
